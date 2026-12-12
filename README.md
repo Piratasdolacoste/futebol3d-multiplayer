@@ -1,51 +1,24 @@
-# Futebol 3D — multiplayer autoritativo (até 8 jogadores)
+# Futebol 3D online (servidor para o Render)
 
-Esta versão troca o PeerJS/P2P por um servidor Node.js com WebSocket. O servidor controla a simulação compartilhada: movimento, stamina, ações, posse, bola, colisões, gols e cronômetro. O navegador envia controles e interpola os estados recebidos para renderizar a partida.
+Arquivos:
+- `server.js` — servidor web + WebSocket (salas de 2 jogadores)
+- `game.js` — regras e simulação da partida (rodam no servidor)
+- `public/index.html` — o jogo (tela, câmera, teclas); o servidor entrega esse arquivo
+- `package.json` — dependência única: `ws`
 
-## Rodar no Windows
+## Testar no seu computador
+1. Instale o Node.js (versão 18 ou mais nova).
+2. Nesta pasta, rode: `npm install` e depois `npm start`.
+3. Abra http://localhost:3000 em duas abas e crie/entre na sala.
 
-1. Instale o Node.js 18 ou mais recente.
-2. Extraia esta pasta.
-3. Abra o terminal dentro da pasta `futebol3d-multiplayer`.
-4. Execute:
+## Colocar no Render (gratuito)
+1. Crie um repositório no GitHub e envie estes arquivos (sem a pasta `node_modules`).
+2. No Render: **New → Web Service** e escolha o repositório.
+3. Configure: Runtime **Node**, Build Command `npm install`, Start Command `npm start`, Instance Type **Free**.
+4. (Opcional) Em Health Check Path, use `/health`.
+5. Quando terminar o deploy, abra o link `https://SEU-NOME.onrender.com`, crie uma sala e mande o link com o código para o amigo.
 
-```bash
-npm install
-npm start
-```
-
-5. Abra `http://localhost:3000` no navegador.
-6. Clique em **Criar sala multiplayer**. Em outra janela, aba anônima ou outro computador, abra o mesmo endereço e informe o código da sala.
-7. A partida começa automaticamente quando entra o segundo jogador. Até 8 pessoas podem entrar na mesma sala.
-
-Para testar em dois computadores na mesma rede, os dois devem abrir `http://IP-DO-PC-QUE-RODA-O-SERVIDOR:3000` (libere a porta 3000 no Firewall do Windows, se necessário).
-
-## Publicar no Render
-
-Crie um Web Service apontando para esta pasta/repositório:
-
-- **Build Command:** `npm install`
-- **Start Command:** `npm start`
-- **Runtime:** Node
-
-O servidor usa automaticamente a variável `PORT` fornecida pelo Render e atende HTTP e WebSocket no mesmo endereço. Não publique apenas o `index.html` em hospedagem estática: o multiplayer precisa que o processo Node fique ativo.
-
-## O que está implementado
-
-- Salas com código de 5 caracteres.
-- Limite de 8 conexões por sala.
-- Equipes azul e vermelha, balanceadas automaticamente.
-- Início automático com pelo menos 2 jogadores.
-- Simulação do servidor a 60 atualizações por segundo.
-- Estado compartilhado enviado a 20 atualizações por segundo.
-- Movimento, corrida/stamina, chute carregado, cavada, passe, bote, carrinho, posse, física básica da bola, gols e cronômetro no servidor.
-- Endpoint `GET /health` para verificar se o servidor está ativo.
-- Modo solo contra CPU preservado no cliente.
-
-## Limitações desta primeira versão
-
-- Não há autenticação, persistência, matchmaking público ou proteção anti-cheat avançada.
-- Se o servidor reiniciar, as salas são encerradas.
-- A simulação usa física arcade simplificada; não é uma replicação física determinística do Three.js.
-- A interpolação reduz trancos, mas ainda não há previsão local/rollback. Em conexões com latência alta pode haver atraso perceptível nos controles.
-- A partida termina após 2 minutos; para iniciar outra, crie uma nova sala.
+## Observações
+- No plano gratuito, o Render desliga o serviço após cerca de 15 minutos sem tráfego. A primeira pessoa que abrir o link depois disso espera cerca de 1 minuto.
+- A partida roda no servidor, então o computador de quem criou a sala não influencia mais.
+- O jogo contra o computador continua funcionando e roda só no navegador.

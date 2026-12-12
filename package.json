@@ -1,8 +1,7 @@
 {
-  "name": "futebol3d-multiplayer",
+  "name": "futebol3d-servidor",
   "version": "1.0.0",
-  "private": true,
-  "description": "Jogo de futebol 3D com servidor autoritativo Node.js e WebSocket para salas de até 8 jogadores",
+  "description": "Servidor do Futebol 3D online (salas 1x1)",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" },

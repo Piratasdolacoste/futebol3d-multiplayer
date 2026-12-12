@@ -71,7 +71,7 @@ wss.on('connection', ws => {
     } else if (d.t === 'in') {
       const r = ws.room; if (!r || !r.game) return;
       const p = r.game.pl[ws.me];
-      p.dx = Math.max(-1, Math.min(1, +d.dx || 0)); p.dz = Math.max(-1, Math.min(1, +d.dz || 0)); p.run = !!d.run;
+      p.dx = Math.max(-1, Math.min(1, +d.dx || 0)); p.dz = Math.max(-1, Math.min(1, +d.dz || 0)); p.run = !!d.run; p.face = (typeof d.face === 'number' && isFinite(d.face)) ? d.face : null;
     } else if (d.t === 'a') {
       const r = ws.room; if (!r || !r.game) return;
       if (!['kick', 'chip', 'pass', 'bote', 'slide'].includes(d.k)) return;

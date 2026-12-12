@@ -7,25 +7,26 @@ const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI;
 class Game {
   constructor(io) {
     this.io = io; // { bcast(obj), to(i, obj) }
-    this.pl = [0, 1].map(i => ({ id: i, side: i ? -1 : 1, x: 0, z: 0, a: 0, cd: 0, tcd: 0, sl: 0, rec: 0, sa: 0, hit: false, bt: 0, bhit: false, stam: 1, tired: false, dx: 0, dz: 0, run: false }));
+    this.pl = [0, 1].map(i => ({ id: i, side: i ? -1 : 1, x: 0, z: 0, a: 0, cd: 0, tcd: 0, sl: 0, rec: 0, sa: 0, hit: false, bt: 0, bhit: false, stam: 1, tired: false, dx: 0, dz: 0, run: false, face: null }));
     this.ball = { x: 0, y: R, z: 0, vx: 0, vy: 0, vz: 0 };
     this.owner = null; this.state = 'over'; this.timer = 120; this.goalT = 0;
     this.score = [0, 0]; this.kickTeam = this.pl[0]; this.waitKick = false; this.kickOpp = null;
   }
   say(t, s = 1.2) { this.io.bcast({ t: 'm', x: t, s }); }
   opp(p) { return this.pl[1 - p.id]; }
-  km(i) { return this.kickTeam === this.pl[i] ? 'Sua bola! Toque nela para começar' : 'Saída do adversário'; }
+  km(i) { return this.kickTeam === this.pl[i] ? 'Sua saída! Toque na bola para começar' : 'Aguarde: o adversário dá a saída de bola'; }
+  sayKick() { this.io.to(0, { t: 'm', x: this.km(0), s: 99 }); this.io.to(1, { t: 'm', x: this.km(1), s: 99 }); }
 
   kickoff() {
     const b = this.ball; b.x = 0; b.z = 0; b.y = R; b.vx = b.vy = b.vz = 0; this.owner = null;
     this.pl[0].x = -14; this.pl[1].x = 14; this.pl[0].a = Math.PI / 2; this.pl[1].a = -Math.PI / 2;
-    for (const p of this.pl) { p.z = 0; p.cd = p.tcd = p.sl = p.rec = p.bt = 0; p.dx = p.dz = 0; }
-    const o = this.opp(this.kickTeam); o.cd = 999; this.waitKick = true; this.kickOpp = o;
+    for (const p of this.pl) { p.z = 0; p.cd = p.tcd = p.sl = p.rec = p.bt = 0; p.dx = p.dz = 0; p.face = null; }
+    const o = this.opp(this.kickTeam); o.cd = 999; this.waitKick = true; this.waitT = 0; this.kickOpp = o;
   }
   newGame() {
     this.score = [0, 0]; this.timer = 120; this.kickTeam = this.pl[0];
     for (const p of this.pl) { p.stam = 1; p.tired = false; }
-    this.kickoff(); this.state = 'play'; this.say('Toque na bola para começar', 2.5);
+    this.kickoff(); this.state = 'play'; this.sayKick();
   }
 
   kick(p, power, lift) {
@@ -42,9 +43,9 @@ class Game {
     else if (k === 'bote') { if (p.tcd <= 0 && p.sl <= 0 && p.rec <= 0 && p.bt <= 0) { p.tcd = 1; p.bt = .22; p.sa = p.a; p.bhit = false; } }
     else if (k === 'slide') { if (p.tcd <= 0 && p.sl <= 0 && p.rec <= 0 && p.bt <= 0) { p.tcd = 2; p.sl = .65; p.sa = p.a; p.hit = false; } }
   }
-  movePlayer(p, dx, dz, sp, dt) {
+  movePlayer(p, dx, dz, sp, dt, nt) {
     const l = Math.hypot(dx, dz);
-    if (l > 0) { dx /= l; dz /= l; p.a += angDiff(p.a, Math.atan2(dx, dz)) * Math.min(1, 14 * dt); p.x += dx * sp * dt; p.z += dz * sp * dt; }
+    if (l > 0) { dx /= l; dz /= l; if (!nt) p.a += angDiff(p.a, Math.atan2(dx, dz)) * Math.min(1, 14 * dt); p.x += dx * sp * dt; p.z += dz * sp * dt; }
     p.x = cl(p.x, HX + 1); p.z = cl(p.z, HZ + 1);
   }
   stepPlayer(p, dt) {
@@ -70,7 +71,8 @@ class Game {
       const mv = p.dx !== 0 || p.dz !== 0, run = mv && p.run && p.stam > 0 && !p.tired;
       if (run) { p.stam = Math.max(0, p.stam - dt * .35); if (p.stam <= 0) p.tired = true; }
       else { p.stam = Math.min(1, p.stam + dt * .2); if (p.tired && p.stam > .3) p.tired = false; }
-      this.movePlayer(p, p.dx, p.dz, (run ? 12.5 : 8.5) * (this.owner === p ? .88 : 1), dt);
+      this.movePlayer(p, p.dx, p.dz, (run ? 12.5 : 8.5) * (this.owner === p ? .88 : 1), dt, p.face != null);
+      if (p.face != null) p.a += angDiff(p.a, p.face) * Math.min(1, 14 * dt);
     }
   }
   updateBall(dt) {
@@ -111,9 +113,10 @@ class Game {
       if (this.timer <= 0) { this.timer = 0; this.state = 'over'; }
     } else if (this.state === 'goal') {
       this.goalT -= dt;
-      if (this.goalT <= 0) { this.kickoff(); this.state = 'play'; this.io.to(0, { t: 'm', x: this.km(0), s: 2 }); this.io.to(1, { t: 'm', x: this.km(1), s: 2 }); }
+      if (this.goalT <= 0) { this.kickoff(); this.state = 'play'; this.sayKick(); }
     }
     this.updateBall(dt);
+    if (this.waitKick && this.state === 'play') { this.waitT += dt; if (this.waitT > 6) { this.waitKick = false; this.kickOpp.cd = 0; } }
     if (this.waitKick && this.state === 'play' && (this.owner || Math.hypot(b.vx, b.vz) > .5)) { this.waitKick = false; this.kickOpp.cd = 0; }
   }
   snap() {

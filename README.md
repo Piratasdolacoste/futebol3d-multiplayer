@@ -22,3 +22,7 @@ Arquivos:
 - No plano gratuito, o Render desliga o serviço após cerca de 15 minutos sem tráfego. A primeira pessoa que abrir o link depois disso espera cerca de 1 minuto.
 - A partida roda no servidor, então o computador de quem criou a sala não influencia mais.
 - O jogo contra o computador continua funcionando e roda só no navegador.
+- Esta versão inclui os gráficos novos (estádio, jogadores com pernas e braços), as 3 câmeras (tecla V, mouse travado nas câmeras 2 e 3) e o botão de qualidade.
+
+## Atualizando um site que já está no Render
+Substitua `server.js`, `game.js` e `public/index.html` no repositório do GitHub. O Render faz o deploy sozinho (ou use **Manual Deploy → Deploy latest commit**). Depois abra o site e aperte Ctrl+F5 para limpar o cache.
